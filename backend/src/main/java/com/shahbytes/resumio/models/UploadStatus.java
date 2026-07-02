@@ -1,4 +1,4 @@
-package com.shaybytes.resumio.models;
+package com.shahbytes.resumio.models;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

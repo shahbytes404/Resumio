@@ -1,4 +1,4 @@
-package com.shaybytes.resumio.models;
+package com.shahbytes.resumio.models;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -12,5 +12,5 @@ public class UploadSession {
     private String fileName;
     private int totalChunks;
     private long chunkSize;
-    private String status; // INIT, IN_PROGRESS, COMPLETED
+    private String status;
 }

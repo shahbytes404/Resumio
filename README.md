@@ -106,6 +106,15 @@ mvn spring-boot:run
 
 Access at: http://localhost:8080
 
+For local backend development, Redis is expected at `localhost:6379`.
+If you do not already have Redis running locally, the quickest option is:
+
+```bash
+docker compose up redis
+```
+
+The Docker backend uses the `docker` Spring profile automatically and connects to the Compose service name `redis`, while local Spring Boot uses the default `localhost` Redis host.
+
 #### Frontend Development
 
 ```bash
@@ -115,6 +124,13 @@ npm start
 ```
 
 Access at: http://localhost:4200
+
+Local frontend development uses `frontend/proxy.conf.json`, so requests to `/upload/*` are proxied to `http://localhost:8080`. That means:
+
+- `ng serve` + local Spring Boot works without CORS changes or hardcoded localhost URLs in the app.
+- Docker still works separately through `frontend/nginx.conf`, which proxies the same `/upload/*` paths to the `backend` container.
+
+If you run the API somewhere other than `http://localhost:8080` during local development, update `frontend/proxy.conf.json`.
 
 ### Building for Production
 

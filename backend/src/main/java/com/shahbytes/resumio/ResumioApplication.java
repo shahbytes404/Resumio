@@ -1,4 +1,4 @@
-package com.shaybytes.resumio;
+package com.shahbytes.resumio;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

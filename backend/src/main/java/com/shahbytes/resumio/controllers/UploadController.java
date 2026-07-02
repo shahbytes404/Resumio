@@ -1,19 +1,17 @@
-package com.shaybytes.resumio.controllers;
+package com.shahbytes.resumio.controllers;
 
-import com.shaybytes.resumio.models.InitRequest;
-import com.shaybytes.resumio.models.UploadSession;
-import com.shaybytes.resumio.models.UploadStatus;
-import com.shaybytes.resumio.services.UploadService;
+import com.shahbytes.resumio.models.InitRequest;
+import com.shahbytes.resumio.models.UploadSession;
+import com.shahbytes.resumio.models.UploadStatus;
+import com.shahbytes.resumio.services.UploadService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/upload")
 @RequiredArgsConstructor
 public class UploadController {
-
     private final UploadService uploadService;
 
     @PostMapping("/init")
@@ -24,10 +22,10 @@ public class UploadController {
     @PutMapping("/chunk")
     public ResponseEntity<?> uploadChunk(
             @RequestHeader String uploadId,
-            @RequestHeader int chunkIndex,
             @RequestHeader String chunkHash,
-            @RequestBody byte[] chunkData) {
-
+            @RequestHeader int chunkIndex,
+            @RequestBody byte[] chunkData
+    ) {
         uploadService.saveChunk(uploadId, chunkIndex, chunkHash, chunkData);
         return ResponseEntity.ok().build();
     }
@@ -40,9 +38,10 @@ public class UploadController {
     @PostMapping("/complete")
     public ResponseEntity<String> complete(
             @RequestParam String uploadId,
-            @RequestParam String fileHash) {
-
+            @RequestParam String fileHash
+    ) {
         uploadService.completeUpload(uploadId, fileHash);
         return ResponseEntity.ok("Upload completed");
     }
+
 }

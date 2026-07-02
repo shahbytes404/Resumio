@@ -1,10 +1,9 @@
-package com.shaybytes.resumio.services.impl;
+package com.shahbytes.resumio.services;
 
-import com.shaybytes.resumio.models.InitRequest;
-import com.shaybytes.resumio.models.UploadSession;
-import com.shaybytes.resumio.models.UploadStatus;
-import com.shaybytes.resumio.services.UploadService;
-import com.shaybytes.resumio.utils.HashUtil;
+import com.shahbytes.resumio.models.InitRequest;
+import com.shahbytes.resumio.models.UploadSession;
+import com.shahbytes.resumio.models.UploadStatus;
+import com.shahbytes.resumio.utils.HashUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -15,27 +14,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class UploadServiceImpl implements UploadService {
-
-    private static final long CHUNK_SIZE = 5 * 1024 * 1024; // 5MB
+public class UploadService {
+    private static final long CHUNK_SIZE = 100 * 1024 * 1024;
 
     private final RedisTemplate<String, Object> redisTemplate;
 
-    // Temporary in-memory storage (replace with DB later)
     private final Map<String, UploadSession> sessions = new HashMap<>();
 
-    @Override
     public UploadSession initUpload(InitRequest request) {
         String uploadId = UUID.randomUUID().toString();
         int totalChunks = (int) Math.ceil((double) request.getFileSize() / CHUNK_SIZE);
@@ -52,21 +42,17 @@ public class UploadServiceImpl implements UploadService {
         return session;
     }
 
-    @Override
     public void saveChunk(String uploadId, int chunkIndex, String chunkHash, byte[] data) {
         String redisKey = "upload:" + uploadId;
-
         if (Boolean.TRUE.equals(redisTemplate.opsForSet().isMember(redisKey, chunkIndex))) {
             return;
         }
-
         String calculatedHash = HashUtil.sha256(data);
         if (!calculatedHash.equals(chunkHash)) {
             throw new RuntimeException("Chunk hash mismatch - possible corruption");
         }
 
         Path path = Paths.get("uploads", uploadId, String.valueOf(chunkIndex));
-
         try {
             Files.createDirectories(path.getParent());
             Files.write(path, data);
@@ -80,7 +66,6 @@ public class UploadServiceImpl implements UploadService {
         redisTemplate.opsForValue().set(chunkHashKey, chunkHash);
     }
 
-    @Override
     public UploadStatus getStatus(String uploadId) {
         UploadSession session = sessions.get(uploadId);
 
@@ -101,16 +86,12 @@ public class UploadServiceImpl implements UploadService {
         return new UploadStatus(uploadedSet, missing);
     }
 
-    @Override
     public void completeUpload(String uploadId, String fileHash) {
-
-        // 1. Validate session
         UploadSession session = sessions.get(uploadId);
         if (session == null) {
             throw new RuntimeException("Invalid uploadId");
         }
 
-        // 2. Validate all chunks uploaded
         String redisKey = "upload:" + uploadId;
         Set<Object> uploaded = redisTemplate.opsForSet().members(redisKey);
 
@@ -120,10 +101,8 @@ public class UploadServiceImpl implements UploadService {
 
         Path finalFilePath = Paths.get("uploads", uploadId, session.getFileName());
 
-        // 3. Merge chunks (streaming)
         try {
             Files.createDirectories(finalFilePath.getParent());
-
             try (OutputStream outputStream = Files.newOutputStream(
                     finalFilePath,
                     StandardOpenOption.CREATE,
@@ -131,7 +110,6 @@ public class UploadServiceImpl implements UploadService {
                     StandardOpenOption.WRITE
             )) {
                 for (int i = 0; i < session.getTotalChunks(); i++) {
-
                     Path chunkPath = Paths.get("uploads", uploadId, String.valueOf(i));
 
                     if (!Files.exists(chunkPath)) {
@@ -141,52 +119,46 @@ public class UploadServiceImpl implements UploadService {
                     Files.copy(chunkPath, outputStream);
                 }
             }
-
         } catch (IOException e) {
             throw new RuntimeException("Failed to assemble file", e);
         }
 
-        // 4. Verify final file integrity
         String calculatedFileHash = HashUtil.sha256File(finalFilePath);
 
         if (!calculatedFileHash.equals(fileHash)) {
             try {
-                Files.deleteIfExists(finalFilePath); // ❗ delete corrupted file
-            } catch (IOException ignored) {}
+                Files.deleteIfExists(finalFilePath);
+            } catch (IOException ignored) {
+
+            }
             throw new RuntimeException("Final file corrupted");
         }
 
-        // 5. Mark completed
         session.setStatus("COMPLETED");
 
-        // 6. Cleanup resources
         cleanup(uploadId, session);
     }
 
     private void cleanup(String uploadId, UploadSession session) {
-
-        // Delete chunk files
         for (int i = 0; i < session.getTotalChunks(); i++) {
-            Path chunkPath = Paths.get("uploads", uploadId, String.valueOf(i));
-
+            Path currentPath = Paths.get("uploads", uploadId, String.valueOf(i));
             try {
-                Files.deleteIfExists(chunkPath);
+                Files.deleteIfExists(currentPath);
             } catch (IOException e) {
                 throw new RuntimeException("Failed to delete chunk " + i, e);
             }
         }
 
-        // Remove Redis tracking set
         redisTemplate.delete("upload:" + uploadId);
 
-        // Remove chunk hashes
         for (int i = 0; i < session.getTotalChunks(); i++) {
             redisTemplate.delete("chunk:" + uploadId + ":" + i);
         }
 
-        // Delete upload directory (if empty)
         try {
             Files.deleteIfExists(Paths.get("uploads", uploadId));
-        } catch (IOException ignored) {}
+        } catch (IOException ignored) {
+
+        }
     }
 }

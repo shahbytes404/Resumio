@@ -1,4 +1,4 @@
-package com.shaybytes.resumio.utils;
+package com.shahbytes.resumio.utils;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -6,8 +6,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 
-public final class HashUtil {
-
+public class HashUtil {
     private static final String SHA_256 = "SHA-256";
     private static final HexFormat HEX_FORMAT = HexFormat.of();
 
@@ -28,7 +27,7 @@ public final class HashUtil {
         } catch (IOException e) {
             throw new RuntimeException("Error reading file for hash calculation", e);
         } catch (Exception e) {
-            throw new RuntimeException("Error calculating file hash", e);
+            throw new RuntimeException("Error calculatin file hash", e);
         }
     }
 

@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: resumio
+  data:
+    redis:
+      host: redis
+      port: 6379
